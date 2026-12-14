@@ -14,6 +14,14 @@ const MANUAL_REVIEW_RESPONSE = Object.freeze({
 });
 
 const html = await readFile(new URL("./index.html", import.meta.url));
+const css = await readFile(new URL("./styles.css", import.meta.url));
+const clientJs = await readFile(new URL("./app.js", import.meta.url));
+
+const STATIC_ASSETS = new Map([
+  ["/", { type: "text/html; charset=utf-8", body: html }],
+  ["/styles.css", { type: "text/css; charset=utf-8", body: css }],
+  ["/app.js", { type: "application/javascript; charset=utf-8", body: clientJs }],
+]);
 
 function json(response, status, body) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
@@ -124,9 +132,10 @@ export function createApp({ classifyFn = classify, timeoutMs = AI_TIMEOUT_MS } =
   return createServer(async (request, response) => {
     const pathname = new URL(request.url || "/", "http://127.0.0.1").pathname;
 
-    if (request.method === "GET" && pathname === "/") {
-      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      response.end(html);
+    if (request.method === "GET" && STATIC_ASSETS.has(pathname)) {
+      const asset = STATIC_ASSETS.get(pathname);
+      response.writeHead(200, { "Content-Type": asset.type });
+      response.end(asset.body);
       return;
     }
 
